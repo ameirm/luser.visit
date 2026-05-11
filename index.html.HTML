@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUZER - Ultimate Management System</title>
+    <style>
+        :root {
+            --bg-color: #020617;
+            --card-bg: rgba(15, 23, 42, 0.9);
+            --accent: #38bdf8;
+            --primary-gradient: linear-gradient(135deg, #6366f1, #a855f7, #38bdf8, #6366f1);
+            --neon-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+        }
+
+        body { margin: 0; background: var(--bg-color); color: white; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+        #particles-js { position: fixed; width: 100%; height: 100%; z-index: -1; }
+
+        .logo-container { text-align: center; padding: 15px; margin-top: auto; }
+        .logo-main {
+            font-size: 3rem; font-weight: 900;
+            background: var(--primary-gradient); background-size: 300% 300%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: 6px; filter: drop-shadow(var(--neon-shadow));
+            animation: flowColors 5s ease infinite;
+        }
+        @keyframes flowColors { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .logo-sub { font-size: 0.7rem; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; margin-top: 5px; opacity: 0.8; }
+
+        .container {
+            background: var(--card-bg); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 35px;
+            padding: 35px; width: 90%; max-width: 500px; margin: 40px auto;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+            min-height: 550px; display: flex; flex-direction: column;
+        }
+
+        .step { display: none; flex-direction: column; flex-grow: 1; }
+        .step.active { display: flex; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-title { font-size: 1.4rem; color: var(--accent); margin-bottom: 20px; font-weight: bold; border-right: 4px solid var(--accent); padding-right: 15px; }
+
+        input, textarea {
+            width: 100%; padding: 14px; margin-bottom: 18px; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 15px; color: white; outline: none; box-sizing: border-box;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+        .voice-btn { background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); color: var(--accent); padding: 10px; border-radius: 12px; cursor: pointer; margin-bottom: 15px; text-align: center; font-size: 0.9rem; }
+
+        .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+        .time-slot { padding: 12px; background: rgba(255, 255, 255, 0.05); border-radius: 12px; text-align: center; cursor: pointer; transition: 0.3s; font-size: 0.85rem; }
+        .time-slot.selected { background: var(--accent); color: black; font-weight: bold; }
+
+        .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .type-card { padding: 18px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; text-align: center; cursor: pointer; background: rgba(255, 255, 255, 0.03); transition: 0.3s; }
+        .type-card.selected { background: var(--primary-gradient); box-shadow: var(--neon-shadow); border-color: transparent; }
+
+        .btn-row { display: flex; gap: 12px; margin-top: auto; padding-top: 20px; }
+        button.action-btn { flex: 1; padding: 16px; border: none; border-radius: 15px; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .btn-next { background: var(--primary-gradient); }
+
+        #summary-box { background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 20px; line-height: 1.7; border-right: 5px solid var(--accent); margin-bottom: 15px; }
+        #countdown { text-align: center; color: #fbbf24; font-weight: bold; margin-bottom: 10px; font-family: monospace; }
+        .link-btn { display: inline-block; margin-top: 10px; color: var(--accent); text-decoration: none; font-weight: bold; border-bottom: 1px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+<div id="particles-js"></div>
+
+<div class="container">
+    <!-- שלב 1 -->
+    <div class="step active" id="step1">
+        <div class="section-title">1. פרטי זיהוי</div>
+        <input type="text" id="userName" placeholder="שם מלא">
+        <input type="tel" id="userPhone" placeholder="טלפון">
+        <input type="email" id="userEmail" placeholder="אימייל">
+        <div class="voice-btn" onclick="startVoice()">🎤 הקלטת נושא הפגישה (AI)</div>
+        <textarea id="subject" placeholder="על מה נדבר?" rows="2"></textarea>
+        <button class="action-btn btn-next" onclick="nextStep(2)">לבחירת זמן ➔</button>
+    </div>
+
+    <!-- שלב 2 -->
+    <div class="step" id="step2">
+        <div class="section-title">2. תזמון חכם</div>
+        <input type="date" id="appDate" onchange="validateDay(this)">
+        <div style="font-size: 0.8rem; color: #10b981; margin-bottom: 10px;">✓ פעיל ב: א', ג', ד'</div>
+        
+        <div style="font-size: 0.75rem; margin-bottom: 5px; opacity: 0.7;">בוקר (10-12):</div>
+        <div class="time-grid">
+            <div class="time-slot" onclick="selectTime(this)">10:00</div>
+            <div class="time-slot" onclick="selectTime(this)">11:00</div>
+            <div class="time-slot" onclick="selectTime(this)">12:00</div>
+        </div>
+        
+        <div style="font-size: 0.75rem; margin-bottom: 5px; opacity: 0.7;">ערב (17-19):</div>
+        <div class="time-grid">
+            <div class="time-slot" onclick="selectTime(this)">17:00</div>
+            <div class="time-slot" onclick="selectTime(this)">18:00</div>
+            <div class="time-slot" onclick="selectTime(this)">19:00</div>
+        </div>
+
+        <div class="btn-row">
+            <button style="background:#334155" class="action-btn" onclick="nextStep(1)">חזור</button>
+            <button class="action-btn btn-next" onclick="nextStep(3)">הבא ➔</button>
+        </div>
+    </div>
+
+    <!-- שלב 3 -->
+    <div class="step" id="step3">
+        <div class="section-title">3. איך נפגשים?</div>
+        <div class="type-grid">
+            <div class="type-card" onclick="selectType(this, 'פרונטלי')">📍 פרונטלי</div>
+            <div class="type-card" onclick="selectType(this, 'זום')">🎥 Zoom</div>
+            <div class="type-card" onclick="selectType(this, 'גוגל מיט')">🌐 Meet</div>
+            <div class="type-card" onclick="selectType(this, 'ווטסאפ')">📱 WhatsApp</div>
+        </div>
+        <div class="btn-row">
+            <button style="background:#334155" class="action-btn" onclick="nextStep(2)">חזור</button>
+            <button class="action-btn btn-next" onclick="finalize()">קבע פגישה ➔</button>
+        </div>
+    </div>
+
+    <!-- שלב 5 -->
+    <div class="step" id="step5">
+        <div class="section-title">פגישה שוריינה!</div>
+        <div id="summary-box"></div>
+        <div id="countdown"></div>
+        <div class="btn-row">
+            <button style="background:#25D366" class="action-btn" onclick="sendWhatsApp()">WhatsApp</button>
+            <button style="background:#4285F4" class="action-btn" onclick="addToGoogle()">הוסף פגישה ליומן גוגל</button>
+        </div>
+        <div class="btn-row">
+            <button style="background:#ea4335" class="action-btn" onclick="sendEmail()">שלח במייל</button>
+            <button style="background:#334155" class="action-btn" onclick="location.reload()">חדש</button>
+        </div>
+    </div>
+
+    <div class="logo-container">
+        <div class="logo-main">LUZER</div>
+        <div class="logo-sub">Management Systems</div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+<script>
+    particlesJS("particles-js", { "particles": { "number": { "value": 40 }, "color": { "value": "#38bdf8" }, "opacity": { "value": 0.2 }, "move": { "enable": true, "speed": 1 } } });
+
+    let booking = {};
+
+    function validateDay(input) {
+        const date = new Date(input.value);
+        if (![0, 2, 3].includes(date.getDay())) {
+            alert("ניתן לקבוע פגישות רק בימי ראשון, שלישי ורביעי.");
+            input.value = "";
+        }
+    }
+
+    function nextStep(n) {
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        document.getElementById('step'+n).classList.add('active');
+    }
+
+    function selectTime(el) {
+        document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        booking.time = el.innerText;
+    }
+
+    function selectType(el, t) {
+        document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        booking.type = t;
+    }
+
+    function startVoice() {
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) return alert("הדפדפן לא תומך");
+        const rec = new Speech(); rec.lang = 'he-IL';
+        rec.onresult = (e) => document.getElementById('subject').value = e.results[0][0].transcript;
+        rec.start();
+    }
+
+    function finalize() {
+        booking.name = document.getElementById('userName').value;
+        booking.phone = document.getElementById('userPhone').value;
+        booking.email = document.getElementById('userEmail').value;
+        booking.date = document.getElementById('appDate').value;
+        booking.subject = document.getElementById('subject').value;
+
+        let link = "";
+        if(booking.type==='פרונטלי') link=`<a href="https://maps.google.com/?q=הרב+הרצוג+5+חיפה" target="_blank" class="link-btn">📍 ניווט לחיפה</a>`;
+        else if(booking.type==='זום') link=`<a href="https://zoom.us/join" target="_blank" class="link-btn">🎥 כניסה לזום</a>`;
+        else if(booking.type==='גוגל מיט') link=`<a href="https://meet.google.com" target="_blank" class="link-btn">🌐 כניסה ל-Meet</a>`;
+        else if(booking.type==='ווטסאפ') link=`<a href="https://wa.me/972527604121?text=${encodeURIComponent('קבענו להיפגש בשיחת וידאו בווטסאפ')}" target="_blank" class="link-btn">📱 שיחת וידאו</a>`;
+
+        document.getElementById('summary-box').innerHTML = `
+            <b>שלום ${booking.name},</b><br>
+            הפגישה ב-<b>${booking.date}</b> בשעה <b>${booking.time}</b>.<br>
+            אמצעי: <b>${booking.type}</b>.<br>
+            ${link}
+        `;
+        startCountdown(booking.date + 'T' + booking.time);
+        nextStep(5);
+    }
+
+    function startCountdown(d) {
+        const target = new Date(d).getTime();
+        setInterval(() => {
+            const now = new Date().getTime();
+            const diff = target - now;
+            if(diff<0) return;
+            const days = Math.floor(diff / (1000*60*60*24));
+            const hours = Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+            const mins = Math.floor((diff%(1000*60*60))/(1000*60));
+            document.getElementById('countdown').innerText = `עוד: ${days} ימים, ${hours}:${mins}`;
+        }, 1000);
+    }
+
+    function sendWhatsApp() {
+        const msg = `נקבעה לך פגישה ביום [${booking.date}] בשעה [${booking.time}] ב[${booking.type}] להתראות.`;
+        window.open(`https://wa.me/${booking.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function addToGoogle() {
+        const start = booking.date.replace(/-/g,'')+'T'+booking.time.replace(':','')+'00';
+        window.open(`https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(booking.subject)}&dates=${start}/${start}`, '_blank');
+    }
+
+    function sendEmail() {
+        window.location.href = `mailto:${booking.email}?subject=פגישת LUZER&body=תואמה פגישה ב-${booking.date}`;
+    }
+</script>
+</body>
+</html>
